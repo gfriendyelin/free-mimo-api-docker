@@ -73,8 +73,8 @@ class AppConfig:
     api_key: Optional[str] = None
     allow_unauthenticated: bool = False
 
-    # Upstream
-    base_url: str = "https://aistudio.xiaomimimo.com"
+    # Upstream. The old aistudio.xiaomimimo.com host now redirects here.
+    base_url: str = "https://mimo.mi.com/studio"
     # Raw Cookie header, or a JSON/Netscape cookie export readable via cookie_file.
     cookie: str = ""
     cookie_file: str = "cookies.json"
@@ -174,6 +174,12 @@ def _cookie_pair(name: str, value: Any) -> str:
     return f"{name}={str(value).strip().strip(chr(34))}"
 
 
+def _is_site_cookie_domain(domain: Any) -> bool:
+    """True for MiMo site cookies, excluding Xiaomi account / SSO cookies."""
+    value = str(domain or "").strip().lower().lstrip(".")
+    return value.endswith("mimo.mi.com") or value.endswith("xiaomimimo.com")
+
+
 def parse_cookie_input(raw: str) -> str:
     """Normalize raw header / JSON export / Netscape export into one Cookie header."""
     if not raw:
@@ -196,10 +202,7 @@ def parse_cookie_input(raw: str) -> str:
                 data = data["cookies"]
             if isinstance(data, list):
                 items = [item for item in data if isinstance(item, dict) and item.get("name")]
-                scoped = [
-                    item for item in items
-                    if str(item.get("domain", "")).lower().lstrip(".").endswith("xiaomimimo.com")
-                ]
+                scoped = [item for item in items if _is_site_cookie_domain(item.get("domain", ""))]
                 if scoped:
                     items = scoped
                 parts = [_cookie_pair(item["name"], item.get("value", "")) for item in items]

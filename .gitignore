@@ -9,6 +9,7 @@ cookies.txt
 config.json
 .env
 .api_key
+data/
 *.log
 *.err
 Xiaomi_MiMo_Studio_resources/

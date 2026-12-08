@@ -298,6 +298,14 @@ class SessionStore:
         async with self._lock:
             self._forget(session)
 
+    async def reset(self) -> None:
+        """Drop every cached session after the upstream account/cookie changes."""
+        async with self._lock:
+            self._sessions.clear()
+            self._by_fingerprint.clear()
+            self._by_history.clear()
+            self._by_request.clear()
+
     async def expire_old(self) -> List[ChatSession]:
         now = time.time()
         expired: List[ChatSession] = []

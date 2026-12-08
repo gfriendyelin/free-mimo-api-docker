@@ -10,13 +10,14 @@ services:
       PORT: 8787
       # 必填：客户端 / 面板访问密钥，请先在 .env 中设置
       API_KEY: ${API_KEY:?请先在 .env 中设置 API_KEY}
-      MIMO_COOKIE_FILE: /app/cookies.json
+      MIMO_COOKIE_FILE: /app/data/cookies.json
+      MIMO_BASE_URL: ${MIMO_BASE_URL:-https://mimo.mi.com/studio}
       MIMO_MODEL: ${MIMO_MODEL:-mimo-v2.6-flash}
       MIMO_ENABLE_THINKING: ${MIMO_ENABLE_THINKING:-true}
       MIMO_WEB_SEARCH: ${MIMO_WEB_SEARCH:-0}
     volumes:
-      # 必须先准备好 cookies.json，否则 Docker 会把它创建成目录
-      - ./cookies.json:/app/cookies.json:ro
+      # 可写目录：首次启动后可在网页面板“粘贴 Cookie”，也可以把 cookies.json 放进 ./data/
+      - ./data:/app/data
       # 如需 config.json，先创建文件再取消下面一行的注释
       # - ./config.json:/app/config.json:ro
     healthcheck:

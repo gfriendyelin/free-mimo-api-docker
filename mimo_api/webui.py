@@ -80,6 +80,10 @@ PAGE = r"""<!doctype html>
     cursor:pointer;transition:background .15s, border-color .15s;
   }
   .login-btn:hover{background:rgba(255,138,61,.2);border-color:rgba(255,138,61,.55)}
+  .login-btn.secondary{
+    background:transparent;border-color:var(--line);color:var(--muted);margin-top:7px;
+  }
+  .login-btn.secondary:hover{color:var(--text);border-color:var(--line-strong);background:rgba(255,255,255,.03)}
 
   .section-title{font-size:11px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin:4px 4px -4px}
   .field-label{font-size:12px;color:var(--muted);margin:0 4px -6px}
@@ -329,6 +333,15 @@ PAGE = r"""<!doctype html>
     display:flex;align-items:center;justify-content:space-between;gap:10px;
     padding:12px 16px;border-top:1px solid var(--line);font-size:12px;color:var(--muted);
   }
+  .footer-actions{display:flex;align-items:center;gap:8px}
+  .cookie-input{
+    display:block;width:calc(100% - 32px);height:150px;margin:12px 16px;
+    background:#0c0f15;border:1px solid var(--line);border-radius:10px;
+    color:var(--text);font-family:ui-monospace,Menlo,Consolas,monospace;
+    font-size:12px;line-height:1.55;padding:10px 12px;resize:vertical;outline:none;
+  }
+  .cookie-input:focus{border-color:rgba(255,138,61,.5);box-shadow:0 0 0 3px rgba(255,138,61,.08)}
+  .cookie-input::placeholder{color:#5f6678}
 
   @media (max-width: 860px){
     .app{grid-template-columns:1fr}
@@ -365,6 +378,7 @@ PAGE = r"""<!doctype html>
       <div class="status-row"><span class="dot" id="statusDot"></span><span id="statusText">检查中…</span></div>
       <div class="status-meta" id="statusMeta">—</div>
       <button class="login-btn" id="loginBtn" type="button">登录 MiMo</button>
+      <button class="login-btn secondary" id="cookieBtn" type="button">粘贴 Cookie</button>
     </div>
 
     <div class="section-title">模型</div>
@@ -461,6 +475,26 @@ PAGE = r"""<!doctype html>
   </div>
 </div>
 
+<div class="modal hidden" id="cookieModal">
+  <div class="modal-card">
+    <div class="modal-head">
+      <span>粘贴 MiMo Cookie</span>
+      <button class="modal-close" id="cookieClose" type="button" aria-label="关闭">×</button>
+    </div>
+    <p class="modal-hint">
+      在已登录 MiMo Studio 的浏览器中打开开发者工具 → Network → 任意请求 → Request Headers → 复制 Cookie 的值，粘贴到下面。保存后立即生效，Docker 部署不需要再挂载 cookies.json。
+    </p>
+    <textarea class="cookie-input" id="cookieInput" rows="6" spellcheck="false" placeholder="xiaomichatbot_serviceToken=...; xiaomichatbot_ph=...; userId=..."></textarea>
+    <div class="modal-foot">
+      <span id="cookieState">未保存</span>
+      <div class="footer-actions">
+        <button class="ghost" id="cookieCancel" type="button">取消</button>
+        <button class="new-btn" id="cookieSave" type="button">保存并生效</button>
+      </div>
+    </div>
+  </div>
+</div>
+
 <div class="toast" id="toast"></div>
 
 <script>
@@ -492,6 +526,10 @@ PAGE = r"""<!doctype html>
   const loginModal = $("loginModal");
   const loginLog = $("loginLog");
   const loginState = $("loginState");
+  const cookieBtn = $("cookieBtn");
+  const cookieModal = $("cookieModal");
+  const cookieInput = $("cookieInput");
+  const cookieState = $("cookieState");
 
   const WEB_LABELS = { "0": "联网 · 关", "1": "联网 · 自动", "2": "联网 · 开" };
   const DEFAULT_SETTINGS = {
@@ -1026,6 +1064,52 @@ PAGE = r"""<!doctype html>
     clearTimeout(loginTimer);
   }
 
+  /* ---------------- paste cookie ---------------- */
+
+  function openCookie() {
+    cookieModal.classList.remove("hidden");
+    cookieState.textContent = "等待粘贴";
+    cookieInput.focus();
+  }
+
+  function closeCookie() {
+    cookieModal.classList.add("hidden");
+  }
+
+  async function saveCookie() {
+    const value = (cookieInput.value || "").trim();
+    if (!value) {
+      cookieState.textContent = "请先粘贴 Cookie";
+      return;
+    }
+    cookieState.textContent = "保存中…";
+    try {
+      const res = await fetch("api/cookie", {
+        method: "POST",
+        headers: Object.assign({ "Content-Type": "application/json" }, authHeaders()),
+        body: JSON.stringify({ cookie: value })
+      });
+      let data = null;
+      try { data = await res.json(); } catch (e) {}
+      if (res.status === 401) {
+        cookieState.textContent = "需要访问密钥：请先在左侧填写 API_KEY";
+        return;
+      }
+      if (!res.ok) {
+        const message = (data && data.error && data.error.message) || (data && data.detail);
+        cookieState.textContent = message || ("保存失败：HTTP " + res.status);
+        return;
+      }
+      cookieState.textContent = "已保存 " + ((data && data.count) || 0) + " 个 Cookie";
+      toast("Cookie 已保存并立即生效");
+      cookieInput.value = "";
+      loadHealth();
+      setTimeout(closeCookie, 800);
+    } catch (e) {
+      cookieState.textContent = "无法连接服务：" + ((e && e.message) || e);
+    }
+  }
+
   /* ---------------- chat ---------------- */
 
   async function send(text) {
@@ -1292,6 +1376,14 @@ PAGE = r"""<!doctype html>
   $("loginClose2").addEventListener("click", closeLogin);
   loginModal.addEventListener("click", (event) => {
     if (event.target === loginModal) closeLogin();
+  });
+
+  cookieBtn.addEventListener("click", openCookie);
+  $("cookieClose").addEventListener("click", closeCookie);
+  $("cookieCancel").addEventListener("click", closeCookie);
+  $("cookieSave").addEventListener("click", saveCookie);
+  cookieModal.addEventListener("click", (event) => {
+    if (event.target === cookieModal) closeCookie();
   });
 
   function openSidebar() { sidebar.classList.add("open"); overlay.classList.add("show"); }

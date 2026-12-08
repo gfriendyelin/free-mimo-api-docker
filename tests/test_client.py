@@ -13,8 +13,9 @@ from mimo_api.prompt import Prompt
 from mimo_api.stream import StreamNormalizer
 
 ULTRA = "mimo-v2.6-pro-ultraspeed-studio"
-SITE = "/open-apis"
-FAST = "/fastchat/open-apis"
+BASE_PATH = urlparse(CONFIG.base_url).path.rstrip("/")
+SITE = f"{BASE_PATH}/open-apis"
+FAST = f"{BASE_PATH}/fastchat/open-apis"
 
 
 @pytest.fixture(autouse=True)

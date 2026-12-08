@@ -37,7 +37,7 @@
 | 网页面板 | 聊天、流式输出、深度思考、模型切换、参数调节，无需额外安装 |
 | 工具调用 | 支持 OpenAI `tools`，自动解析 MiMo 返回的工具调用 |
 | 会话保持 | 一个聊天会话复用一个 MiMo 对话，多轮上下文不丢 |
-| Cookie 登录 | 面板一键调用 `scripts/login_capture.py`，成功后热加载 |
+| Cookie 登录 | 面板粘贴 Cookie 立即生效；桌面环境也可一键调用登录脚本 |
 | 多平台镜像 | GitHub Actions 自动构建 `linux/amd64` 和 `linux/arm64` 镜像 |
 
 ---
@@ -74,22 +74,16 @@ openssl rand -hex 32
 MIMO_IMAGE=ghcr.io/你的GitHub用户名/free-mimo-api:latest
 ```
 
-### 2.4 准备 cookies.json
+### 2.4 准备 Cookie
 
-在**有浏览器的电脑**上按第 5 节获取 `cookies.json`，然后传到服务器的 `~/free-mimo-api/` 目录。
+**不用提前准备 `cookies.json`。** 启动后打开网页面板，点左侧「粘贴 Cookie」，把浏览器里的 Cookie 粘进去即可，推荐这种方式。
 
-最终目录应该长这样：
-
-```
-~/free-mimo-api/
-├── docker-compose.yml
-├── .env
-└── cookies.json
-```
+如果你更喜欢文件方式，把 `cookies.json` 放到 `./data/` 目录，容器会读取 `/app/data/cookies.json`。
 
 ### 2.5 启动
 
 ```bash
+mkdir -p data
 docker compose up -d
 docker compose logs -f
 ```
@@ -102,6 +96,8 @@ listen   : http://0.0.0.0:8787
 cookie   : loaded
 ```
 
+首次启动时 `cookie` 可能显示 `MISSING`，打开面板粘贴 Cookie 后会立即变成 `loaded`，不需要重启。
+
 浏览器打开：
 
 ```
@@ -110,11 +106,14 @@ http://服务器IP:8787/
 
 ### 2.6 不用 compose：一条 docker run
 
-先确认当前目录里已经有 `cookies.json`，然后直接执行：
+先创建一个可写目录，然后直接执行：
 
 ```bash
-docker run -d --name free-mimo-api --restart unless-stopped -p 8787:8787 -e HOST=0.0.0.0 -e API_KEY=你的密钥 -e MIMO_COOKIE_FILE=/app/cookies.json -v "$PWD/cookies.json:/app/cookies.json:ro" ghcr.io/gfriendyelin/free-mimo-api-docker:latest
+mkdir -p data
+docker run -d --name free-mimo-api --restart unless-stopped -p 8787:8787 -e HOST=0.0.0.0 -e API_KEY=你的密钥 -e MIMO_COOKIE_FILE=/app/data/cookies.json -v "$PWD/data:/app/data" ghcr.io/gfriendyelin/free-mimo-api-docker:latest
 ```
+
+启动后打开面板，点「粘贴 Cookie」即可；也可以把 `cookies.json` 放进 `data/` 目录。
 
 为了方便阅读，也可以写成多行：
 
@@ -125,15 +124,15 @@ docker run -d \
   -p 8787:8787 \
   -e HOST=0.0.0.0 \
   -e API_KEY=你的密钥 \
-  -e MIMO_COOKIE_FILE=/app/cookies.json \
-  -v "$PWD/cookies.json:/app/cookies.json:ro" \
+  -e MIMO_COOKIE_FILE=/app/data/cookies.json \
+  -v "$PWD/data:/app/data" \
   ghcr.io/gfriendyelin/free-mimo-api-docker:latest
 ```
 
 Windows PowerShell 使用这个版本（注意路径写法）：
 
 ```powershell
-docker run -d --name free-mimo-api --restart unless-stopped -p 8787:8787 -e HOST=0.0.0.0 -e API_KEY=你的密钥 -e MIMO_COOKIE_FILE=/app/cookies.json -v "${PWD}\cookies.json:/app/cookies.json:ro" ghcr.io/gfriendyelin/free-mimo-api-docker:latest
+docker run -d --name free-mimo-api --restart unless-stopped -p 8787:8787 -e HOST=0.0.0.0 -e API_KEY=你的密钥 -e MIMO_COOKIE_FILE=/app/data/cookies.json -v "${PWD}\data:/app/data" ghcr.io/gfriendyelin/free-mimo-api-docker:latest
 ```
 
 查看日志、停止和删除：
@@ -252,7 +251,15 @@ Windows 也可以双击 `start.bat`。
 
 ## 5. 获取 Cookie
 
-### 方式一：本地脚本（推荐）
+### 方式一：面板粘贴（Docker / 无桌面推荐）
+
+1. 在自己的电脑上打开 `https://mimo.mi.com/studio` 并登录小米账号
+2. 按 `F12` → Network → 随便点一个 `mimo.mi.com` 的请求 → Request Headers → 复制 `Cookie` 的完整值
+3. 打开你的网页面板 → 点左侧「粘贴 Cookie」→ 粘贴 → 保存
+
+保存后立即生效，不需要重启容器，也不需要挂载任何文件。Cookie 会写到容器里的 `/app/data/cookies.json`（对应宿主机 `./data/`）。
+
+### 方式二：本地脚本（需要桌面）
 
 ```bash
 python scripts/login_capture.py
@@ -264,17 +271,16 @@ python scripts/login_capture.py
 2. 脚本检测到登录成功后自动关闭
 3. 生成 `cookies.json` 和 `cookies.txt`
 
-把 `cookies.json` 传到服务器，挂载进容器即可。
+把 `cookies.json` 放进服务器的 `./data/` 目录即可。
 
-### 方式二：网页面板「登录 MiMo」按钮
+### 方式三：网页面板「登录 MiMo」按钮（需要桌面）
 
 打开面板 → 点左侧「登录 MiMo」→ 弹窗显示实时日志 → 在服务器**本机**弹出的浏览器里登录。
 成功后 Cookie 自动写入并立即生效，不用重启。
 
-注意：**Docker / 无桌面环境不能用这个按钮**，因为容器里弹不出浏览器。
-容器部署请用方式一，把 `cookies.json` 挂载进去。
+注意：**Docker / 无桌面环境不能用这个按钮**，因为容器里弹不出浏览器。容器部署请用方式一。
 
-### 方式三：从浏览器导出
+### 方式四：从浏览器导出
 
 在已登录 MiMo Studio 的浏览器里导出 Cookie，保存为 `cookies.json`。
 支持三种格式：
@@ -291,7 +297,7 @@ python scripts/login_capture.py
 | `xiaomichatbot_ph` | 灰度/用户标识 |
 | `userId` | 账号 ID |
 
-Cookie 会过期。接口返回 `401` 时，重新登录并替换 `cookies.json`，再重启容器。
+Cookie 会过期。接口返回 `401` 时，重新登录后在面板再粘贴一次即可，不需要重启容器。
 
 ---
 
@@ -300,7 +306,7 @@ Cookie 会过期。接口返回 `401` 时，重新登录并替换 `cookies.json`
 ### 6.1 左侧状态卡
 
 - 绿点 + 「Cookie 已加载」：可以正常聊天
-- 红点 + 「Cookie 缺失」：需要登录或挂载 `cookies.json`
+- 红点 + 「Cookie 缺失」：需要粘贴 Cookie，或在 `data/` 里放 `cookies.json`
 - 下方显示上游地址和版本号
 
 ### 6.2 模型
@@ -375,6 +381,7 @@ Cookie 会过期。接口返回 `401` 时，重新登录并替换 `cookies.json`
 | `POST` | `/v1/responses` | Responses API 兼容层 |
 | `POST` | `/api/login/start` | 启动登录脚本（需要 API Key） |
 | `GET` | `/api/login/status` | 查询登录日志与状态（需要 API Key） |
+| `POST` | `/api/cookie` | 粘贴 Cookie 并立即生效（需要 API Key） |
 
 ### 7.2 非流式
 
@@ -517,7 +524,7 @@ Docker 部署建议直接用环境变量，改完 `docker compose up -d` 生效�
 | `PORT` | `8787` | 监听端口 |
 | `API_KEY` | 空 | 访问密钥；对外服务必须设置 |
 | `ALLOW_UNAUTHENTICATED` | `false` | 允许无密钥访问（不建议公网使用） |
-| `MIMO_COOKIE_FILE` | `cookies.json` | Cookie 文件路径 |
+| `MIMO_COOKIE_FILE` | `cookies.json` | Cookie 文件路径；Docker 默认为 `/app/data/cookies.json` |
 | `MIMO_COOKIE` | 空 | 直接给 Cookie 字符串，优先级高于文件 |
 | `MIMO_MODEL` | `mimo-v2.6-flash` | 默认模型 |
 | `MIMO_ENABLE_THINKING` | `true` | 默认开启深度思考 |
@@ -530,7 +537,7 @@ Docker 部署建议直接用环境变量，改完 `docker compose up -d` 生效�
 
 | 环境变量 | 默认值 | 说明 |
 |---|---|---|
-| `MIMO_BASE_URL` | `https://aistudio.xiaomimimo.com` | 上游地址 |
+| `MIMO_BASE_URL` | `https://mimo.mi.com/studio` | 上游地址；旧域名仍可用时也可显式改成旧地址 |
 | `MIMO_MAX_QUERY_CHARS` | `100000` | 单次内联消息上限（v3 实测 102400） |
 | `MIMO_FASTCHAT_MAX_QUERY_CHARS` | `48000` | UltraSpeed 内联上限（实测 49152） |
 | `MIMO_UPLOAD_CONTEXT` | `true` | 历史/工具结果上传为文本文件 |
@@ -592,9 +599,19 @@ Docker 里想用 `config.json`，在 `docker-compose.yml` 中取消这一行的�
 
 Cookie 没有或已过期：
 
-1. 在本地重新运行 `python scripts/login_capture.py`
-2. 把新的 `cookies.json` 传到服务器
-3. `docker compose restart`
+1. 优先用面板左侧「粘贴 Cookie」：重新登录后复制新的 Cookie 头粘进去，保存后立即生效
+2. 或者本地运行 `python scripts/login_capture.py`，把新的 `cookies.json` 放进服务器的 `./data/` 目录
+3. 不需要重启容器
+
+### 9.2.1 旧域名 302 到 `mimo.mi.com/studio`
+
+MiMo 已经把上游迁到新域名。先确认：
+
+```bash
+curl -sS -o /dev/null -w '%{http_code} %{redirect_url}\n' https://aistudio.xiaomimimo.com/open-apis/user/mi/get
+```
+
+如果返回 `302 ...mimo.mi.com/studio...`，说明必须用新域名。本项目默认已经是 `https://mimo.mi.com/studio`；如果你手动设置过 `MIMO_BASE_URL`，改成新域名。旧域名抓到的 Cookie 不能直接复用，请在新域名重新登录后粘贴。
 
 ### 9.3 API 返回 `Missing Authorization header`
 
@@ -617,21 +634,15 @@ Authorization: Bearer 你的API_KEY
 - 把 GHCR 包改成 Public，或
 - 服务器执行 `docker login ghcr.io`（Token 需要 `read:packages`）
 
-### 9.6 启动后容器报 `cookies.json is a directory`
+### 9.6 Cookie 存在哪里
 
-Docker 在文件不存在时会自动创建**目录**。处理：
-
-```bash
-docker compose down
-rm -rf cookies.json
-# 重新放入正确的 cookies.json 文件
-docker compose up -d
-```
+Docker 下是容器里的 `/app/data/cookies.json`，对应宿主机的 `./data/cookies.json`。
+面板粘贴、登录脚本和文件导入都会写到这个位置。
 
 ### 9.7 容器里点「登录 MiMo」没反应或报错
 
 容器没有桌面环境，弹不出浏览器。这是正常的。
-请在本地电脑运行 `python scripts/login_capture.py`，再把 `cookies.json` 挂载进容器。
+请在面板里用「粘贴 Cookie」，或者在有桌面的电脑上运行 `python scripts/login_capture.py`，再把 `cookies.json` 放进服务器 `./data/`。
 
 ### 9.8 返回 429
 

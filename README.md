@@ -2,7 +2,7 @@
 
 # Free MiMo API
 
-**OpenAI-compatible agent proxy for [aistudio.xiaomimimo.com](https://aistudio.xiaomimimo.com/#/c)**
+**OpenAI-compatible agent proxy for [mimo.mi.com/studio](https://mimo.mi.com/studio)**
 Cookie session · streaming · real tool calling · no upstream API key
 
 [![Python](https://img.shields.io/badge/Python-3.10%2B-blue?logo=python)](https://www.python.org/)
@@ -414,11 +414,11 @@ Client (OpenCode / Cline / SDK)
 │  mimo_client      → auth, SSE, think│
 │  config           → cookie + flags  │
 └─────────────────────────────────────┘
-        │  POST /open-apis/bot/chat     (v2)
-        │  retry /open-apis/react/chat  (v3)
-        │  UltraSpeed: /fastchat/open-apis/bot/chat
+        │  POST /studio/open-apis/bot/chat     (v2)
+        │  retry /studio/open-apis/react/chat  (v3)
+        │  UltraSpeed: /studio/fastchat/open-apis/bot/chat
         ▼
-   aistudio.xiaomimimo.com
+   mimo.mi.com/studio
 ```
 
 ---

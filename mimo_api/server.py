@@ -27,7 +27,7 @@ from . import __version__
 from .config import CONFIG, parse_web_search
 from .content_handler import build_prompt
 from .errors import MiMoError
-from .login_service import login_service
+from .login_service import login_service, save_cookie
 from .mimo_client import mimo_client
 from .session_store import session_store
 from .tool_service import format_tools_system_prompt, parse_all_tool_calls
@@ -38,7 +38,7 @@ logger = logging.getLogger("mimo.server")
 
 app = FastAPI(
     title="Free MiMo API",
-    description="OpenAI-compatible agent proxy for aistudio.xiaomimimo.com",
+    description="OpenAI-compatible agent proxy for mimo.mi.com/studio",
     version=__version__,
 )
 app.add_middleware(
@@ -506,6 +506,24 @@ async def login_start(auth=Depends(verify_api_key)):
 @app.get("/api/login/status")
 async def login_status(auth=Depends(verify_api_key)):
     return login_service.status()
+
+
+@app.post("/api/cookie")
+async def save_cookie_route(request: Request, auth=Depends(verify_api_key)):
+    """Accept a pasted Cookie header, persist it and reload it without restarting."""
+    try:
+        body = await request.json()
+    except Exception:
+        raise HTTPException(status_code=400, detail="Invalid JSON body")
+    raw = body.get("cookie") if isinstance(body, dict) else None
+    if not isinstance(raw, str) or not raw.strip():
+        raise HTTPException(status_code=400, detail="cookie 不能为空")
+    try:
+        info = save_cookie(raw)
+    except Exception as exc:
+        raise HTTPException(status_code=400, detail=f"保存 Cookie 失败：{exc}")
+    await session_store.reset()
+    return {"ok": True, "cookie_loaded": bool(CONFIG.cookie), "count": info["count"]}
 
 
 @app.get("/v1/models")

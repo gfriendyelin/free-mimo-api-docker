@@ -3,10 +3,10 @@
 Run once, from the project root:
     python scripts/login_capture.py
 
-A Chromium window opens on https://aistudio.xiaomimimo.com. Log in with the
+A Chromium window opens on https://mimo.mi.com/studio. Log in with the
 Xiaomi account you want the proxy to use. The script waits until
-/open-apis/user/mi/get answers with code 0, then writes cookies.json and a
-ready-to-paste Cookie header to cookies.txt.
+`/studio/open-apis/user/mi/get` answers with code 0, then writes cookies.json
+and a ready-to-paste Cookie header to cookies.txt.
 
 The profile is persistent (.mimo_profile), so the next run usually skips login.
 """
@@ -17,11 +17,19 @@ import os
 import sys
 import time
 
-BASE = "https://aistudio.xiaomimimo.com"
+BASE = "https://mimo.mi.com/studio"
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))  # project root, one level above scripts/
 PROFILE = os.path.join(ROOT, ".mimo_profile")
-COOKIE_JSON = os.path.join(ROOT, "cookies.json")
-COOKIE_TXT = os.path.join(ROOT, "cookies.txt")
+COOKIE_JSON = os.environ.get("MIMO_COOKIE_FILE") or os.path.join(ROOT, "cookies.json")
+if not os.path.isabs(COOKIE_JSON):
+    COOKIE_JSON = os.path.join(ROOT, COOKIE_JSON)
+COOKIE_TXT = os.path.splitext(COOKIE_JSON)[0] + ".txt"
+
+
+def _is_site_cookie(cookie: dict) -> bool:
+    """Keep MiMo site cookies only; drop Xiaomi account / SSO cookies."""
+    domain = str(cookie.get("domain", "")).strip().lower().lstrip(".")
+    return domain.endswith("mimo.mi.com") or domain.endswith("xiaomimimo.com")
 
 
 def main() -> int:
@@ -50,7 +58,7 @@ def main() -> int:
             try:
                 result = page.evaluate(
                     """async () => {
-                        const r = await fetch('/open-apis/user/mi/get', { credentials: 'same-origin' });
+                        const r = await fetch('/studio/open-apis/user/mi/get', { credentials: 'same-origin' });
                         return { status: r.status, body: await r.json().catch(() => null) };
                     }"""
                 )
@@ -66,7 +74,13 @@ def main() -> int:
             context.close()
             return 1
 
-        cookies = context.cookies()
+        cookies = [c for c in context.cookies() if _is_site_cookie(c)]
+        if not cookies:
+            print("[login] No MiMo cookies found for .mimo.mi.com. Nothing written.")
+            context.close()
+            return 1
+
+        os.makedirs(os.path.dirname(COOKIE_JSON) or ".", exist_ok=True)
         with open(COOKIE_JSON, "w", encoding="utf-8") as f:
             json.dump(cookies, f, ensure_ascii=False, indent=2)
 

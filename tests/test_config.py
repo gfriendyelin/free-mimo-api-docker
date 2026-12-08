@@ -14,6 +14,16 @@ def test_json_export_filters_domains_and_strips_quotes():
     assert '"' not in header
 
 
+def test_json_export_accepts_new_mimo_domain():
+    raw = """[
+      {"domain": ".mimo.mi.com", "name": "xiaomichatbot_serviceToken", "value": "new"},
+      {"domain": "account.xiaomi.com", "name": "passToken", "value": "other"}
+    ]"""
+    header = parse_cookie_input(raw)
+    assert "xiaomichatbot_serviceToken=new" in header
+    assert "passToken" not in header
+
+
 def test_raw_header_is_normalized():
     raw = 'Cookie: a="1"; b = 2\nc=3'
     header = parse_cookie_input(raw)

@@ -49,7 +49,8 @@ Token 需要 `read:packages` 权限。
 
 - `docker-compose.yml`
 - `.env`（从 `.env.example` 复制）
-- `cookies.json`（本地登录后得到，见 README 第 5 节）
+
+Cookie 不用提前准备：启动后在网页面板点「粘贴 Cookie」即可。也可以把 `cookies.json` 放进 `./data/`。
 
 编辑 `.env`：
 
@@ -61,6 +62,7 @@ MIMO_IMAGE=ghcr.io/你的用户名/仓库名:latest
 启动：
 
 ```bash
+mkdir -p data
 docker compose up -d
 docker compose logs -f
 ```
@@ -72,11 +74,14 @@ docker compose logs -f
 
 ### 不想用 compose：一条 docker run
 
-准备好 `cookies.json` 后直接执行：
+先建一个可写目录，然后执行：
 
 ```bash
-docker run -d --name free-mimo-api --restart unless-stopped -p 8787:8787 -e HOST=0.0.0.0 -e API_KEY=你的密钥 -e MIMO_COOKIE_FILE=/app/cookies.json -v "$PWD/cookies.json:/app/cookies.json:ro" ghcr.io/gfriendyelin/free-mimo-api-docker:latest
+mkdir -p data
+docker run -d --name free-mimo-api --restart unless-stopped -p 8787:8787 -e HOST=0.0.0.0 -e API_KEY=你的密钥 -e MIMO_COOKIE_FILE=/app/data/cookies.json -v "$PWD/data:/app/data" ghcr.io/gfriendyelin/free-mimo-api-docker:latest
 ```
+
+启动后打开面板粘贴 Cookie；也可以把 `cookies.json` 放进 `data/`。
 
 查看日志：
 
@@ -103,8 +108,9 @@ docker stop free-mimo-api && docker rm free-mimo-api
 
 ## 6. 注意
 
-- 镜像里不包含浏览器，容器内的「登录 MiMo」按钮无法使用；请在本机登录后
-  挂载 `cookies.json`。
+- 镜像里不包含浏览器，容器内的「登录 MiMo」按钮无法使用；请在面板里「粘贴 Cookie」，
+  或在本机登录后把 `cookies.json` 放进 `./data/`。
 - `API_KEY` 不要留空；它是面板和 API 的唯一访问边界。
 - Cookie 是账号登录凭据，不要提交到仓库，也不要打进镜像。
-- `cookies.json` 不存在时 Docker 会创建一个同名目录；先准备好文件再启动。
+- Cookie 文件在容器里的默认位置是 `/app/data/cookies.json`，对应宿主机 `./data/cookies.json`。
+- 如果服务器访问旧域名返回 302，属于正常迁移；本项目默认已使用 `https://mimo.mi.com/studio`。

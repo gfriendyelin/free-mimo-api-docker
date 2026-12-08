@@ -25,7 +25,7 @@ import time
 import uuid
 from dataclasses import dataclass
 from typing import Any, AsyncGenerator, Dict, List, Optional, Set, Tuple, Union
-from urllib.parse import quote
+from urllib.parse import quote, urlparse
 
 import httpx
 
@@ -158,6 +158,8 @@ def build_chat_payload(
 class MiMoClient:
     def __init__(self) -> None:
         self.base_url = CONFIG.base_url.rstrip("/")
+        _parsed = urlparse(self.base_url)
+        self.origin = f"{_parsed.scheme}://{_parsed.netloc}"
         self._auth_checked_at = 0.0
         self.react_enabled: Optional[bool] = None
         # Lowered when MiMo refuses an inline query as too long (see _learn_limit).
@@ -209,7 +211,7 @@ class MiMoClient:
             "Accept": accept,
             "Accept-Language": "en-US,en;q=0.9",
             "Content-Type": "application/json",
-            "Origin": self.base_url,
+            "Origin": self.origin,
             "Referer": self.base_url + "/",
             "x-timeZone": "Europe/Istanbul",
             "Cookie": CONFIG.cookie,

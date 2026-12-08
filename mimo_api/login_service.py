@@ -10,10 +10,17 @@ from collections import deque
 from dataclasses import replace
 from typing import Deque, Dict, Optional
 
-from .config import CONFIG, PROJECT_ROOT, _load_cookie
+from .config import CONFIG, PROJECT_ROOT, _load_cookie, parse_cookie_input
 
 SCRIPT = os.path.join(PROJECT_ROOT, "scripts", "login_capture.py")
 MAX_LOG_LINES = 300
+
+
+def _has_display() -> bool:
+    """True when a desktop browser window can be opened."""
+    if os.name == "nt" or sys.platform == "darwin":
+        return True
+    return bool(os.environ.get("DISPLAY") or os.environ.get("WAYLAND_DISPLAY"))
 
 
 class LoginService:
@@ -89,6 +96,14 @@ class LoginService:
                     "message": "登录脚本不存在",
                     "started": 0.0,
                 }
+            if not _has_display():
+                self._log.clear()
+                self._log.append("[login] 当前环境没有桌面显示（DISPLAY / WAYLAND_DISPLAY 未设置），无法弹出浏览器。")
+                self._log.append("[login] 请在面板使用「粘贴 Cookie」，或在本机登录后把 cookies.json 放进 ./data/。")
+                self._returncode = 1
+                self._message = "无桌面环境，请使用「粘贴 Cookie」"
+                self._started = time.time()
+                return self._snapshot_locked()
 
             self._log.clear()
             self._started = time.time()
@@ -98,6 +113,9 @@ class LoginService:
             env = dict(os.environ)
             env["PYTHONIOENCODING"] = "utf-8"
             env["PYTHONUNBUFFERED"] = "1"
+            # Keep the browser script and the hot-reload logic on the same file
+            # (in Docker this is usually /app/data/cookies.json).
+            env["MIMO_COOKIE_FILE"] = CONFIG.cookie_file or "cookies.json"
             try:
                 process = subprocess.Popen(
                     [sys.executable, SCRIPT],
@@ -118,6 +136,39 @@ class LoginService:
 
         threading.Thread(target=self._watch, args=(process,), daemon=True).start()
         return self.status()
+
+
+def save_cookie(raw: str) -> Dict[str, object]:
+    """Normalize a pasted Cookie header, persist it and apply it to the live config."""
+    normalized = parse_cookie_input(raw)
+    if not normalized:
+        raise ValueError("没有解析到有效的 Cookie")
+
+    path = CONFIG.cookie_file or "cookies.json"
+    if not os.path.isabs(path):
+        path = os.path.join(PROJECT_ROOT, path)
+    os.makedirs(os.path.dirname(path) or ".", exist_ok=True)
+
+    temp_path = path + ".tmp"
+    with open(temp_path, "w", encoding="utf-8") as handle:
+        handle.write(normalized + "\n")
+    os.replace(temp_path, path)
+    try:
+        os.chmod(path, 0o600)
+    except OSError:
+        pass
+
+    CONFIG.cookie = normalized
+    try:
+        from .mimo_client import mimo_client
+
+        mimo_client._auth_checked_at = 0.0
+        mimo_client.react_enabled = None
+    except Exception:
+        pass
+
+    count = sum(1 for part in normalized.split(";") if "=" in part)
+    return {"count": count}
 
 
 login_service = LoginService()
