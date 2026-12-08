@@ -482,7 +482,8 @@ PAGE = r"""<!doctype html>
       <button class="modal-close" id="cookieClose" type="button" aria-label="关闭">×</button>
     </div>
     <p class="modal-hint">
-      在已登录 MiMo Studio 的浏览器中打开开发者工具 → Network → 任意请求 → Request Headers → 复制 Cookie 的值，粘贴到下面。保存后立即生效，Docker 部署不需要再挂载 cookies.json。
+      在已登录 MiMo Studio 的浏览器中打开开发者工具 → Network → 选一个 <code>open-apis</code> 请求 → Request Headers → 复制 <code>Cookie</code> 的完整值，粘贴到下面。<br>
+      格式：<code>name1=value1; name2=value2</code>，多个 Cookie 用分号分隔；<b>整段复制，不要只复制 token 的值</b>。保存后立即生效。
     </p>
     <textarea class="cookie-input" id="cookieInput" rows="6" spellcheck="false" placeholder="xiaomichatbot_serviceToken=...; xiaomichatbot_ph=...; userId=..."></textarea>
     <div class="modal-foot">

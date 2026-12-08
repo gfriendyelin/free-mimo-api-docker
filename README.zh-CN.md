@@ -254,10 +254,29 @@ Windows 也可以双击 `start.bat`。
 ### 方式一：面板粘贴（Docker / 无桌面推荐）
 
 1. 在自己的电脑上打开 `https://mimo.mi.com/studio` 并登录小米账号
-2. 按 `F12` → Network → 随便点一个 `mimo.mi.com` 的请求 → Request Headers → 复制 `Cookie` 的完整值
+2. 按 `F12` → Network → 刷新页面 → 点一个 `open-apis` 请求 → Headers → Request Headers → 找到 `Cookie` → 复制冒号后面的整段值
 3. 打开你的网页面板 → 点左侧「粘贴 Cookie」→ 粘贴 → 保存
 
 保存后立即生效，不需要重启容器，也不需要挂载任何文件。Cookie 会写到容器里的 `/app/data/cookies.json`（对应宿主机 `./data/`）。
+
+**粘贴格式（重点）**
+
+粘贴的是 HTTP 请求头里的 `Cookie` **完整值**（最推荐），不是单独一个 token。也支持浏览器插件导出的 JSON 数组。格式如下：
+
+```text
+xiaomichatbot_serviceToken=eyJhbGciOiJIUzI1NiIs...; xiaomichatbot_ph=...; userId=123456789
+```
+
+规则：
+
+- 多个 Cookie 用 `; ` 分隔，每个都是 `name=value`
+- 可以带 `Cookie:` 前缀，程序会自动去掉
+- 不要加引号，不要换行
+- 至少要包含登录 token（常见名 `xiaomichatbot_serviceToken`）和 `userId`；`xiaomichatbot_ph` 可选
+- 如果新域名下 Cookie 名称不一样，**整段复制**，不要只挑一个名字
+- 也支持浏览器插件导出的 JSON 数组，但最稳的是直接复制请求头里的整段 Cookie
+
+如果你只粘贴了一串 `eyJ...` 这样的 token 值，保存会报「格式不对」，因为它缺少 `name=`。
 
 #### 手机 Via 浏览器（可选）
 

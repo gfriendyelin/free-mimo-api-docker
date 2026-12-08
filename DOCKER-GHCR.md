@@ -52,6 +52,14 @@ Token 需要 `read:packages` 权限。
 
 Cookie 不用提前准备：启动后在网页面板点「粘贴 Cookie」即可。也可以把 `cookies.json` 放进 `./data/`。
 
+粘贴格式是完整的 Cookie 请求头，例如：
+
+```text
+xiaomichatbot_serviceToken=eyJ...; xiaomichatbot_ph=...; userId=123456789
+```
+
+多个 Cookie 用 `; ` 分隔，不要只粘贴 token 的值。
+
 编辑 `.env`：
 
 ```ini

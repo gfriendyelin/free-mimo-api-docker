@@ -144,6 +144,19 @@ def save_cookie(raw: str) -> Dict[str, object]:
     if not normalized:
         raise ValueError("没有解析到有效的 Cookie")
 
+    pairs = [
+        part.strip()
+        for part in normalized.split(";")
+        if "=" in part and part.split("=", 1)[1].strip()
+    ]
+    if not pairs:
+        raise ValueError("格式不对：需要 name=value; name2=value2，不能只填一个 token")
+    if len(pairs) == 1:
+        name = pairs[0].split("=", 1)[0].strip()
+        if len(name) > 64 or "." in name:
+            raise ValueError("格式不对：需要 name=value; name2=value2，不能只填一个 token")
+    normalized = "; ".join(pairs)
+
     path = CONFIG.cookie_file or "cookies.json"
     if not os.path.isabs(path):
         path = os.path.join(PROJECT_ROOT, path)
