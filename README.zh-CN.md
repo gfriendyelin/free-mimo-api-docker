@@ -264,7 +264,7 @@ Windows 也可以双击 `start.bat`。
 粘贴的是 HTTP 请求头里的 `Cookie` **完整值**（最推荐），不是单独一个 token。也支持浏览器插件导出的 JSON 数组。格式如下：
 
 ```text
-xiaomichatbot_serviceToken=eyJhbGciOiJIUzI1NiIs...; xiaomichatbot_ph=...; userId=123456789
+mimo-mi-st_serviceToken=kO-ojkPFakcOnCZCZHQ0Jq-...; userId=123456789; mimo-mi-st_slh=...; mimo-mi-st_ph=...
 ```
 
 规则：
@@ -272,8 +272,9 @@ xiaomichatbot_serviceToken=eyJhbGciOiJIUzI1NiIs...; xiaomichatbot_ph=...; userId
 - 多个 Cookie 用 `; ` 分隔，每个都是 `name=value`
 - 可以带 `Cookie:` 前缀，程序会自动去掉
 - 不要加引号，不要换行
-- 至少要包含登录 token（常见名 `xiaomichatbot_serviceToken`）和 `userId`；`xiaomichatbot_ph` 可选
-- 如果新域名下 Cookie 名称不一样，**整段复制**，不要只挑一个名字
+- 新域名（`mimo.mi.com`）下通常必须同时包含 `mimo-mi-st_serviceToken`、`mimo-mi-st_slh`、`mimo-mi-st_ph` 和 `userId`；`slh`、`ph` 也是登录校验的一部分，**不要删**
+- 旧域名才使用 `xiaomichatbot_serviceToken` 等名称；新旧域名的 Cookie 不通用
+- 最稳妥的做法：复制请求头里的**整段 Cookie**，不要只挑一个名字
 - 也支持浏览器插件导出的 JSON 数组，但最稳的是直接复制请求头里的整段 Cookie
 
 如果你只粘贴了一串 `eyJ...` 这样的 token 值，保存会报「格式不对」，因为它缺少 `name=`。
@@ -287,7 +288,7 @@ xiaomichatbot_serviceToken=eyJhbGciOiJIUzI1NiIs...; xiaomichatbot_ph=...; userId
 3. 点右下角「获取 MiMo Cookie」→「复制 Cookie」
 4. 回到网页面板，点「粘贴 Cookie」→ 保存
 
-注意：如果脚本提示缺少 `xiaomichatbot_serviceToken`，说明它是 HttpOnly，Via 的页面脚本读不到。请改用桌面浏览器 DevTools → Network → 复制 Cookie 头，或使用支持 Cookie-Editor 扩展的浏览器。
+注意：如果脚本提示缺少 `mimo-mi-st_serviceToken`，说明它是 HttpOnly，Via 的页面脚本读不到。请改用桌面浏览器 DevTools → Network → 复制 Cookie 头，或使用支持 Cookie-Editor 扩展的浏览器。
 
 ### 方式二：本地脚本（需要桌面）
 
@@ -319,13 +320,16 @@ python scripts/login_capture.py
 - Netscape 格式 `cookies.txt`
 - 直接粘贴的 `Cookie:` 请求头字符串
 
-关键 Cookie：
+关键 Cookie（新域名 `mimo.mi.com`）：
 
 | Cookie | 作用 |
 |---|---|
-| `xiaomichatbot_serviceToken` | 登录会话 |
-| `xiaomichatbot_ph` | 灰度/用户标识 |
+| `mimo-mi-st_serviceToken` | 登录会话 token |
+| `mimo-mi-st_slh` | 会话校验，必须一起复制 |
+| `mimo-mi-st_ph` | 会话校验，必须一起复制 |
 | `userId` | 账号 ID |
+
+旧域名使用的是 `xiaomichatbot_serviceToken`、`xiaomichatbot_ph` 等名称；新旧域名的 Cookie 不通用。
 
 Cookie 会过期。接口返回 `401` 时，重新登录后在面板再粘贴一次即可，不需要重启容器。
 
@@ -642,6 +646,30 @@ curl -sS -o /dev/null -w '%{http_code} %{redirect_url}\n' https://aistudio.xiaom
 ```
 
 如果返回 `302 ...mimo.mi.com/studio...`，说明必须用新域名。本项目默认已经是 `https://mimo.mi.com/studio`；如果你手动设置过 `MIMO_BASE_URL`，改成新域名。旧域名抓到的 Cookie 不能直接复用，请在新域名重新登录后粘贴。
+
+### 9.2.2 已经复制了 `mimo-mi-st_serviceToken`，还是 401
+
+`mimo-mi-st_*` 是新域名的 Cookie，格式没问题。先排除容器还在用旧镜像 / 旧地址：
+
+```bash
+docker compose pull
+docker compose up -d
+docker exec free-mimo-api env | grep MIMO_BASE_URL
+```
+
+`MIMO_BASE_URL` 应该是 `https://mimo.mi.com/studio`（没打印也可以，新版默认就是它）。如果显示 `aistudio.xiaomimimo.com`，改掉 `.env` 里的 `MIMO_BASE_URL` 再重启。
+
+然后在服务器上用同一段 Cookie 直接验证：
+
+```bash
+curl -sS 'https://mimo.mi.com/studio/open-apis/user/mi/get' \
+  -H 'Cookie: 你的完整Cookie' \
+  -H 'Origin: https://mimo.mi.com' \
+  -H 'Referer: https://mimo.mi.com/studio/'
+```
+
+- 返回 `{"code":0,...}`：Cookie 没问题，检查容器地址/镜像。
+- 返回 `401`：Cookie 本身无效、过期或被截断，重新登录后完整复制，尤其不要漏掉 `mimo-mi-st_slh` 和 `mimo-mi-st_ph`。
 
 ### 9.3 API 返回 `Missing Authorization header`
 

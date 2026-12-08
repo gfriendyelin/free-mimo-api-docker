@@ -142,13 +142,17 @@ Export cookies for `xiaomimimo.com` as JSON (`[{name,value,...}]`), Netscape
 set MIMO_COOKIE_FILE=cookies.txt
 ```
 
-Required cookies:
+Required cookies (current `mimo.mi.com` domain):
 
 | Cookie | Purpose |
 |---|---|
-| `xiaomichatbot_serviceToken` | session token |
-| `xiaomichatbot_ph` | gray-release / user tracking (also sent as a query param) |
+| `mimo-mi-st_serviceToken` | session token |
+| `mimo-mi-st_slh` | session validation |
+| `mimo-mi-st_ph` | session validation |
 | `userId` | account id |
+
+The legacy `aistudio.xiaomimimo.com` domain used `xiaomichatbot_serviceToken`
+and `xiaomichatbot_ph`; the two domains' cookies are not interchangeable.
 
 Surrounding quotes are stripped automatically. `cookies.json` is gitignored
 because it contains a live session token.
@@ -462,7 +466,7 @@ Reverse-engineered from the MiMo Studio bundle:
 - `conversationId` and `msgId` are `md5(uuid + ms + random32)` → 32-char hex.
 - The chat endpoint is **not signed**. The site signs only
   `/open-apis/user/feedback` with `X-Sign` / `X-Timestamp` / `X-Key-Epoch`.
-- Every POST carries `?xiaomichatbot_ph=<cookie value>`, matching site behavior.
+- Every POST carries `?xiaomichatbot_ph=<cookie value>` when that legacy cookie exists, matching site behavior.
 - SSE events: `dialogId`, `message`, `usage`, `finish`, `error`,
   `sensitive_query`, `sensitive_title`, `tip_ratio`, `tip_truncate`,
   `quota_alert`, `web_search`, `doc`.

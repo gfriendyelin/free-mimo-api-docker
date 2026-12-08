@@ -15,7 +15,8 @@
 
   var BTN_ID = "mimo-cookie-helper-btn";
   var MASK_ID = "mimo-cookie-helper-mask";
-  var REQUIRED = ["xiaomichatbot_serviceToken", "userId"];
+  var REQUIRED = ["mimo-mi-st_serviceToken", "userId"];
+  var LEGACY_TOKEN = "xiaomichatbot_serviceToken";
   var BLACKLIST = ["passToken", "pToken"];
 
   var CSS = [
@@ -197,7 +198,7 @@
     if (info.missing.length) {
       note.className += " mimo-cookie-warn";
       note.textContent = "缺少：" + info.missing.join("、") + "。";
-      if (info.missing.indexOf("xiaomichatbot_serviceToken") >= 0) {
+      if (info.missing.indexOf("mimo-mi-st_serviceToken") >= 0) {
         note.textContent += "如果它存在但没读到，通常是 HttpOnly：Via 的页面脚本无法读取。" +
           "请改用桌面浏览器 DevTools → Network → 任意请求 → 复制 Cookie 头，" +
           "或使用支持 Cookie-Editor 扩展的浏览器导出。";
@@ -229,6 +230,11 @@
     info.missing = REQUIRED.filter(function (name) {
       return !names.has(name);
     });
+    if (info.missing.indexOf("mimo-mi-st_serviceToken") >= 0 && names.has(LEGACY_TOKEN)) {
+      info.missing = info.missing.filter(function (name) {
+        return name !== "mimo-mi-st_serviceToken";
+      });
+    }
     showPanel(header, info);
   }
 

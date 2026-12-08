@@ -55,7 +55,7 @@ Cookie 不用提前准备：启动后在网页面板点「粘贴 Cookie」即可
 粘贴格式是完整的 Cookie 请求头，例如：
 
 ```text
-xiaomichatbot_serviceToken=eyJ...; xiaomichatbot_ph=...; userId=123456789
+mimo-mi-st_serviceToken=kO-ojk...; userId=123456789; mimo-mi-st_slh=...; mimo-mi-st_ph=...
 ```
 
 多个 Cookie 用 `; ` 分隔，不要只粘贴 token 的值。
