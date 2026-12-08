@@ -259,6 +259,17 @@ Windows 也可以双击 `start.bat`。
 
 保存后立即生效，不需要重启容器，也不需要挂载任何文件。Cookie 会写到容器里的 `/app/data/cookies.json`（对应宿主机 `./data/`）。
 
+#### 手机 Via 浏览器（可选）
+
+仓库自带脚本 `scripts/via_cookie.user.js`：
+
+1. Via → 设置 → 高级 → 用户脚本 → 添加脚本，粘贴脚本内容并保存
+2. 打开 `https://mimo.mi.com/studio` 并登录
+3. 点右下角「获取 MiMo Cookie」→「复制 Cookie」
+4. 回到网页面板，点「粘贴 Cookie」→ 保存
+
+注意：如果脚本提示缺少 `xiaomichatbot_serviceToken`，说明它是 HttpOnly，Via 的页面脚本读不到。请改用桌面浏览器 DevTools → Network → 复制 Cookie 头，或使用支持 Cookie-Editor 扩展的浏览器。
+
 ### 方式二：本地脚本（需要桌面）
 
 ```bash
