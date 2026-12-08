@@ -219,9 +219,13 @@ class MiMoClient:
 
     def _url(self, path: str) -> str:
         url = self.base_url + path
-        tracker = _cookie_value(CONFIG.cookie, "xiaomichatbot_ph")
-        if tracker:
-            url += ("&" if "?" in url else "?") + "xiaomichatbot_ph=" + quote(tracker, safe="")
+        # The gray-release tracker was renamed when the site moved to mimo.mi.com:
+        # new sessions carry mimo-mi-st_ph, older ones xiaomichatbot_ph.
+        for name in ("mimo-mi-st_ph", "xiaomichatbot_ph"):
+            tracker = _cookie_value(CONFIG.cookie, name)
+            if tracker:
+                url += ("&" if "?" in url else "?") + name + "=" + quote(tracker, safe="")
+                break
         return url
 
     def _client(self) -> httpx.AsyncClient:
