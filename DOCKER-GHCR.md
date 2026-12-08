@@ -70,11 +70,35 @@ docker compose logs -f
 - 网页面板：`http://服务器IP:8787/`
 - API：`http://服务器IP:8787/v1`
 
+### 不想用 compose：一条 docker run
+
+准备好 `cookies.json` 后直接执行：
+
+```bash
+docker run -d --name free-mimo-api --restart unless-stopped -p 8787:8787 -e HOST=0.0.0.0 -e API_KEY=你的密钥 -e MIMO_COOKIE_FILE=/app/cookies.json -v "$PWD/cookies.json:/app/cookies.json:ro" ghcr.io/gfriendyelin/free-mimo-api-docker:latest
+```
+
+查看日志：
+
+```bash
+docker logs -f free-mimo-api
+```
+
 ## 5. 更新
+
+compose 方式：
 
 ```bash
 docker compose pull
 docker compose up -d
+```
+
+docker run 方式：
+
+```bash
+docker pull ghcr.io/gfriendyelin/free-mimo-api-docker:latest
+docker stop free-mimo-api && docker rm free-mimo-api
+# 再执行上面的 docker run
 ```
 
 ## 6. 注意

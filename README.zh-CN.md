@@ -108,7 +108,53 @@ cookie   : loaded
 http://服务器IP:8787/
 ```
 
-### 2.6 升级
+### 2.6 不用 compose：一条 docker run
+
+先确认当前目录里已经有 `cookies.json`，然后直接执行：
+
+```bash
+docker run -d --name free-mimo-api --restart unless-stopped -p 8787:8787 -e HOST=0.0.0.0 -e API_KEY=你的密钥 -e MIMO_COOKIE_FILE=/app/cookies.json -v "$PWD/cookies.json:/app/cookies.json:ro" ghcr.io/gfriendyelin/free-mimo-api-docker:latest
+```
+
+为了方便阅读，也可以写成多行：
+
+```bash
+docker run -d \
+  --name free-mimo-api \
+  --restart unless-stopped \
+  -p 8787:8787 \
+  -e HOST=0.0.0.0 \
+  -e API_KEY=你的密钥 \
+  -e MIMO_COOKIE_FILE=/app/cookies.json \
+  -v "$PWD/cookies.json:/app/cookies.json:ro" \
+  ghcr.io/gfriendyelin/free-mimo-api-docker:latest
+```
+
+Windows PowerShell 使用这个版本（注意路径写法）：
+
+```powershell
+docker run -d --name free-mimo-api --restart unless-stopped -p 8787:8787 -e HOST=0.0.0.0 -e API_KEY=你的密钥 -e MIMO_COOKIE_FILE=/app/cookies.json -v "${PWD}\cookies.json:/app/cookies.json:ro" ghcr.io/gfriendyelin/free-mimo-api-docker:latest
+```
+
+查看日志、停止和删除：
+
+```bash
+docker logs -f free-mimo-api
+docker stop free-mimo-api && docker rm free-mimo-api
+```
+
+升级镜像就是重新拉取后重建容器：
+
+```bash
+docker pull ghcr.io/gfriendyelin/free-mimo-api-docker:latest
+docker stop free-mimo-api && docker rm free-mimo-api
+# 再执行上面的 docker run
+```
+
+> 如果你 Fork 后用自己的仓库构建，把镜像地址换成 `ghcr.io/你的用户名/仓库名:latest`。
+> 想改默认模型、联网搜索等，在命令里继续加 `-e MIMO_MODEL=mimo-v2.6-pro`、`-e MIMO_WEB_SEARCH=1` 即可。
+
+### 2.7 升级（compose 方式）
 
 ```bash
 docker compose pull
