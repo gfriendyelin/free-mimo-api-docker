@@ -1,0 +1,14 @@
+__pycache__/
+*.pyc
+.pytest_cache/
+.venv/
+venv/
+.mimo_profile/
+cookies.json
+cookies.txt
+config.json
+.env
+.api_key
+*.log
+*.err
+Xiaomi_MiMo_Studio_resources/
